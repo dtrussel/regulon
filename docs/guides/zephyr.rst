@@ -228,41 +228,72 @@ Usage therefore grows with the **square** of that bound. A 2-state
 controller built with a bound of 8 pays the full 8×8 price on every call.
 This is the setting worth getting right before anything else.
 
-At the default bound of 4 (single precision), measured with
-``-fstack-usage``:
+What a thread has to provide is the depth of the whole **call chain**, not
+the largest single frame. At the default bound of 4, the deepest chain below
+each call (GCC 12, Cortex-M3/M4F/M33, the larger of ``-Os`` and ``-O2``) is:
 
 .. list-table::
    :header-rows: 1
-   :widths: 52 22 26
+   :widths: 52 24 24
 
    * - Call
-     - Deepest frame
-     - Chain
+     - Single precision
+     - Double precision
    * - PID, filters, trajectory, cascade, autotune, health, metrics
-     - ≤ 304 B
-     - Fits a default thread
+     - ≤ 240 B
+     - ≤ 400 B
+   * - ``ron_ss_step()`` / ``ron_lqr_step()`` / ``ron_lqg_step()``
+     - ≤ 200 B
+     - ≤ 310 B
    * - ``ron_obs_step()``
-     - 240 B
-     - Fits a default thread
-   * - ``ron_kf_predict()`` / ``ron_kf_update()``
-     - 352 B
-     - ~600 B
-   * - ``ron_lqr_init()`` / ``ron_lqg_init()`` (DARE solve)
-     - 576 B
-     - **~950 B**
+     - ~270 B
+     - ~430 B
+   * - ``ron_gs_update()``
+     - ~470 B
+     - ~810 B
+   * - ``ron_kf_predict()``
+     - ~420 B
+     - ~700 B
+   * - ``ron_kf_update()``
+     - ~660 B
+     - **~1130 B**
+   * - ``ron_lqr_init()`` (DARE solve)
+     - **~1300 B**
+     - **~2300 B**
+   * - ``ron_lqg_init()`` (DARE solve)
+     - **~1750 B**
+     - **~3250 B**
+
+These figures exclude your own frames and the context the kernel saves on the
+thread's stack, so leave headroom above them.
 
 Practical guidance:
 
-* **Everything except the DARE solve fits Zephyr's default thread stack**,
-  including the Kalman update.
-* **``ron_lqr_init()`` and ``ron_lqg_init()`` do not.** Give the thread that
-  calls them at least ``2048``. An iterative Riccati solve genuinely needs
-  roughly a kilobyte of working matrices; that is inherent to the algorithm,
-  not overhead that can be tuned away.
+* **In single precision, everything except the DARE solve fits Zephyr's
+  default 1 kB thread stack**, including the Kalman update. In double
+  precision the Kalman update does not; give that thread ``2048``.
+* **``ron_lqr_init()`` and ``ron_lqg_init()`` need more.** Give the thread
+  that calls them at least:
+
+  .. list-table::
+     :header-rows: 1
+     :widths: 52 24 24
+
+     * - Call
+       - Single precision
+       - Double precision
+     * - ``ron_lqr_init()``
+       - ``2048``
+       - ``3072``
+     * - ``ron_lqg_init()``
+       - ``3072``
+       - ``4096``
+
+For example, for LQG in single precision:
 
 .. code-block:: cfg
 
-   CONFIG_MAIN_STACK_SIZE=2048
+   CONFIG_MAIN_STACK_SIZE=3072
 
 The DARE solve happens **once, at init**. If stack is tight, initialising
 from a thread with a generous stack at startup and then stepping from a
@@ -282,7 +313,8 @@ from them so no combination can produce an invalid build:
 
 For a 2-state plant that quarters the scratch again relative to the default
 bound of 4. Going the other way costs the same way: raising states to 8
-takes the DARE frame from 576 B to 1920 B.
+takes the single-precision ``ron_lqr_init()`` chain from ~1300 B to ~4200 B
+and ``ron_lqg_init()`` from ~1750 B to ~5400 B.
 
 Outside Zephyr the same bounds are plain compile-time macros — set them with
 ``-D``, or put them in a ``ron_config.h`` on the include path, which

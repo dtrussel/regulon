@@ -40,3 +40,4 @@ docs/_build/
 .venv/
 __pycache__/
 *.pyc
+*.whl

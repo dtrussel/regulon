@@ -283,9 +283,18 @@ Removed
 - Newlib/picolibc header discovery in the cross toolchain files and its
   ``RON_*_NEWLIB_INCLUDE`` / ``RON_*_ALLOW_HEADER_SHIM`` cache options
   (now ignored), and the ``math.h`` shims.
+- 17 unrelated Python wheels committed to the repository root by accident.
 
 Fixed
 -----
+- Zephyr: the double-precision on-target suite overflowed its 2 kB test stack
+  on Cortex-M33 in the LQR DARE solve, failing every nightly run since the
+  solver gained its matrix-level entry point (RON-TC-QUAL-023). That variant
+  now runs with 4 kB, and the Zephyr guide's stack figures, which understated
+  ``ron_lqr_init`` / ``ron_lqg_init`` and did not cover double precision, are
+  re-measured per call chain.
+- The README described the Rust track as covering only PID and filters; every
+  module is ported.
 - Rust: clippy 1.98's pedantic ``manual_midpoint`` lint failed the biquad
   high-pass design and the libm-free square root; both use
   ``RonFloat::midpoint`` (overflow-safe; stable since Rust 1.85).

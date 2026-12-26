@@ -72,10 +72,13 @@ tests:
       - qemu_cortex_m3
 
   # Double precision changes ron_float_t across the whole application, so it
-  # is worth running rather than only compiling.
+  # is worth running rather than only compiling. The scratch matrices double in
+  # size with it, so the DARE solve no longer fits the 2 kB in prj.conf.
   regulon.module.control.double:
     extra_configs:
       - CONFIG_REGULON_DOUBLE_PRECISION=y
+      - CONFIG_MAIN_STACK_SIZE=4096
+      - CONFIG_ZTEST_STACK_SIZE=4096
     platform_allow:
       - native_sim/native/64
       - mps2/an521/cpu0
