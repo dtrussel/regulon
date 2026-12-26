@@ -21,7 +21,7 @@ ID and forward to a test ID.
 | | Status | Location |
 |---|---|---|
 | **C11** | Complete — all 14 modules implemented, tested, and release-hardened | [`regulon-c/`](regulon-c/) |
-| **Rust** (Edition 2021) | Early stage — PID and signal-conditioning filters ported so far | [`regulon-rs/`](regulon-rs/) |
+| **Rust** (Edition 2021) | All 14 modules implemented and tested; coverage not yet held to the C track's 100% gate | [`regulon-rs/`](regulon-rs/) |
 
 The rest of this README covers the C11 implementation, which is the
 primary, production-ready track. See `docs/plans/rust/rust-first-rollout.md`
@@ -204,7 +204,7 @@ docs/plans/rust/     <- Rust port status notes
 docs/deviations/     <- MISRA C:2023 deviation records
 regulon-c/           <- C11 implementation
 zephyr/              <- Zephyr module manifest, Kconfig, build glue, and sample
-regulon-rs/          <- Rust Edition 2021 implementation (in progress)
+regulon-rs/          <- Rust Edition 2021 implementation
 ```
 
 See [`AGENTS.md`](AGENTS.md) and [`regulon-c/AGENTS.md`](regulon-c/AGENTS.md)
